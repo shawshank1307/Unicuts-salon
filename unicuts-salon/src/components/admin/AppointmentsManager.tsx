@@ -27,12 +27,15 @@ const STATUS_BADGE: Record<AppointmentStatus, string> = {
 
 const RESCHEDULE_TIMES = [
   "10:00 AM",
+  "10:45 AM",
   "11:30 AM",
   "12:30 PM",
   "2:00 PM",
-  "3:30 PM",
-  "5:00 PM",
+  "3:00 PM",
+  "4:00 PM",
+  "5:30 PM",
   "6:30 PM",
+  "7:30 PM",
 ];
 
 export default function AppointmentsManager({
@@ -124,7 +127,7 @@ export default function AppointmentsManager({
                 <th className="px-5 py-4">Stylist</th>
                 <th className="px-5 py-4">Date &amp; Time</th>
                 <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4 text-right">Actions (Demo)</th>
+                <th className="px-5 py-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-charcoal-border">
@@ -288,7 +291,7 @@ export default function AppointmentsManager({
               <CloseIcon className="h-4 w-4" />
             </button>
             <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold">
-              Simulated Reschedule • {rescheduling.id}
+              Reschedule Appointment • {rescheduling.id}
             </p>
             <h3 className="mt-1 font-serif text-3xl text-cream">{rescheduling.customerName}</h3>
             <div className="mt-5 space-y-4">
@@ -326,7 +329,7 @@ export default function AppointmentsManager({
                 onClick={confirmReschedule}
                 className="btn-cta-gold w-full cursor-pointer rounded-full bg-gold px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-obsidian hover:bg-gold-light"
               >
-                Save Demo Reschedule
+                Save Reschedule
               </button>
             </div>
           </div>

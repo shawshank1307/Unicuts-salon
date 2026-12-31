@@ -24,3 +24,8 @@ build/
 # OS & editor files
 .DS_Store
 Thumbs.db
+
+# Local SQLite dev/test databases
+*.db
+*.sqlite3
+

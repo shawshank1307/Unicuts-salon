@@ -1,11 +1,18 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { NO_PREFERENCE_STYLIST_ID } from "@/data/salonData";
+import { ApiError, fetchPublicCatalog, type ApiSalonSettings } from "@/lib/apiClient";
 import {
   findBookingItem,
+  getBookingItems,
+  getDemoStylists,
   getDemoTimeSlots,
-  submitBookingPreview,
+  getLiveTimeSlots,
+  mapApiComboToBookingOption,
+  mapApiServiceToBookingOption,
+  mapApiStylistToProfile,
+  submitBooking,
   validateCustomerDetails,
 } from "@/lib/bookingService";
 import type {
@@ -15,6 +22,8 @@ import type {
   BookingStepNumber,
   BookingValidationErrors,
   CustomerDetails,
+  StylistProfile,
+  TimeSlot,
 } from "@/types/booking";
 
 interface UseBookingFlowOptions {
@@ -30,13 +39,19 @@ const EMPTY_CUSTOMER: CustomerDetails = {
 };
 
 /*
- * Encapsulates multi-step booking state, validation, and transitions so UI
- * components stay focused purely on presentation and accessibility.
+ * Encapsulates multi-step booking state, live backend catalog/slot sync,
+ * validation, and booking submission.
  */
 export function useBookingFlow({
   initialKind = null,
   initialId = null,
 }: UseBookingFlowOptions = {}) {
+  const initialCatalog = getBookingItems();
+  const [combos, setCombos] = useState<BookingItemOption[]>(initialCatalog.combos);
+  const [services, setServices] = useState<BookingItemOption[]>(initialCatalog.services);
+  const [stylists, setStylists] = useState<StylistProfile[]>(() => getDemoStylists());
+  const [settings, setSettings] = useState<ApiSalonSettings | null>(null);
+
   const [step, setStep] = useState<BookingStepNumber>(1);
   const [draft, setDraft] = useState<BookingDraft>(() => ({
     selectedItem: findBookingItem(initialKind, initialId),
@@ -46,41 +61,105 @@ export function useBookingFlow({
     customer: EMPTY_CUSTOMER,
   }));
   const [errors, setErrors] = useState<BookingValidationErrors>({});
+  const [liveSlots, setLiveSlots] = useState<TimeSlot[]>(() => getDemoTimeSlots(""));
+  const [loadedSlotKey, setLoadedSlotKey] = useState<string>("");
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(
     null
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const timeSlots = useMemo(() => getDemoTimeSlots(draft.date), [draft.date]);
+  const slotRequestKey = draft.date ? `${draft.date}|${draft.stylistId}` : "";
+  const timeSlots = draft.date ? liveSlots : getDemoTimeSlots("");
+  const isLoadingSlots = Boolean(slotRequestKey) && loadedSlotKey !== slotRequestKey;
+
+  // Sync catalog (combos, services, stylists) from FastAPI on mount.
+  useEffect(() => {
+    let active = true;
+    fetchPublicCatalog()
+      .then((catalog) => {
+        if (!active) return;
+        setSettings(catalog.settings);
+        const liveCombos = catalog.combos.map(mapApiComboToBookingOption);
+        const liveServices = catalog.services.map(mapApiServiceToBookingOption);
+        const liveStylists = catalog.stylists.map(mapApiStylistToProfile);
+        setCombos(liveCombos);
+        setServices(liveServices);
+        setStylists(liveStylists);
+
+        if (initialId) {
+          const combined = [...liveCombos, ...liveServices];
+          const matched =
+            initialKind === "service" || initialKind === "combo"
+              ? combined.find(
+                  (item) => item.kind === initialKind && item.id === initialId
+                )
+              : combined.find((item) => item.id === initialId);
+          if (matched) {
+            setDraft((prev) => ({ ...prev, selectedItem: matched }));
+          }
+        }
+      })
+      .catch(() => {
+        // Keep initial local fallback catalog if backend is offline.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [initialId, initialKind]);
+
+  // Fetch real-time slot availability whenever date or stylist changes.
+  useEffect(() => {
+    if (!draft.date) return;
+
+    const currentKey = `${draft.date}|${draft.stylistId}`;
+    let active = true;
+    getLiveTimeSlots(draft.date, draft.stylistId)
+      .then((fetchedSlots) => {
+        if (!active) return;
+        setLiveSlots(fetchedSlots);
+        setDraft((prev) => {
+          const stillAvailable = fetchedSlots.some(
+            (slot) => slot.id === prev.timeSlotId && slot.available
+          );
+          return stillAvailable ? prev : { ...prev, timeSlotId: "" };
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setLiveSlots(getDemoTimeSlots(draft.date));
+      })
+      .finally(() => {
+        if (active) setLoadedSlotKey(currentKey);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [draft.date, draft.stylistId]);
 
   const selectItem = useCallback((item: BookingItemOption) => {
     setDraft((prev) => ({ ...prev, selectedItem: item }));
-    setErrors((prev) => ({ ...prev, service: undefined }));
+    setErrors((prev) => ({ ...prev, service: undefined, submit: undefined }));
   }, []);
 
   const selectStylist = useCallback((stylistId: string) => {
     setDraft((prev) => ({ ...prev, stylistId }));
-    setErrors((prev) => ({ ...prev, stylist: undefined }));
+    setErrors((prev) => ({ ...prev, stylist: undefined, submit: undefined }));
   }, []);
 
   const selectDate = useCallback((isoDate: string) => {
-    const nextSlots = getDemoTimeSlots(isoDate);
-    setDraft((prev) => {
-      const stillAvailable = nextSlots.some(
-        (slot) => slot.id === prev.timeSlotId && slot.available
-      );
-      return {
-        ...prev,
-        date: isoDate,
-        timeSlotId: stillAvailable ? prev.timeSlotId : "",
-      };
-    });
-    setErrors((prev) => ({ ...prev, dateTime: undefined }));
+    setDraft((prev) => ({
+      ...prev,
+      date: isoDate,
+      timeSlotId: "",
+    }));
+    setErrors((prev) => ({ ...prev, dateTime: undefined, submit: undefined }));
   }, []);
 
   const selectTimeSlot = useCallback((timeSlotId: string) => {
     setDraft((prev) => ({ ...prev, timeSlotId }));
-    setErrors((prev) => ({ ...prev, dateTime: undefined }));
+    setErrors((prev) => ({ ...prev, dateTime: undefined, submit: undefined }));
   }, []);
 
   const updateCustomer = useCallback(
@@ -90,7 +169,7 @@ export function useBookingFlow({
         customer: { ...prev.customer, [field]: value },
       }));
       if (field === "fullName" || field === "mobile" || field === "email") {
-        setErrors((prev) => ({ ...prev, [field]: undefined }));
+        setErrors((prev) => ({ ...prev, [field]: undefined, submit: undefined }));
       }
     },
     []
@@ -165,10 +244,19 @@ export function useBookingFlow({
     }
 
     setIsSubmitting(true);
+    setErrors((prev) => ({ ...prev, submit: undefined }));
     try {
-      const result = await submitBookingPreview(draft);
+      const result = await submitBooking(draft);
       setConfirmation(result);
       setStep(6);
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+          ? err.message
+          : "Could not reach the booking server. Please try again or call the salon.";
+      setErrors((prev) => ({ ...prev, submit: message }));
     } finally {
       setIsSubmitting(false);
     }
@@ -191,7 +279,12 @@ export function useBookingFlow({
     step,
     draft,
     errors,
+    combos,
+    services,
+    stylists,
+    settings,
     timeSlots,
+    isLoadingSlots,
     confirmation,
     isSubmitting,
     selectItem,

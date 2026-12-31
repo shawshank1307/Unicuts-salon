@@ -1,34 +1,58 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   REVENUE_TRENDS_DEMO,
   SERVICE_REVENUE_DEMO,
 } from "@/data/adminDemo";
+import { fetchAdminRevenue, type ApiRevenueResponse } from "@/lib/apiClient";
 import { GoldAreaChart } from "./AdminCharts";
 
 type TrendRange = "daily" | "weekly" | "monthly";
 
-export default function RevenueView() {
+interface RevenueViewProps {
+  token?: string | null;
+}
+
+export default function RevenueView({ token = null }: RevenueViewProps) {
   const [range, setRange] = useState<TrendRange>("weekly");
-  const series = REVENUE_TRENDS_DEMO[range];
+  const [liveRevenue, setLiveRevenue] = useState<ApiRevenueResponse | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    fetchAdminRevenue(token, range)
+      .then((res) => {
+        if (active) setLiveRevenue(res);
+      })
+      .catch(() => {
+        // Retain fallback if request fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, range]);
+
+  const series = liveRevenue?.trends ?? REVENUE_TRENDS_DEMO[range];
+  const serviceRows = liveRevenue?.by_service ?? SERVICE_REVENUE_DEMO;
   const periodTotal = series.reduce((sum, p) => sum + p.value, 0);
   const avgPoint = Math.round(periodTotal / Math.max(series.length, 1));
   const peak = Math.max(...series.map((p) => p.value), 0);
-  const maxSvcRev = Math.max(...SERVICE_REVENUE_DEMO.map((s) => s.revenue), 1);
+  const maxSvcRev = Math.max(...serviceRows.map((s) => s.revenue), 1);
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-gold/25 bg-gold/8 px-4 py-3 text-xs text-gold-light">
-        <strong>Simulated Revenue Data:</strong> All charts and totals below are
-        demonstration estimates only — not connected to live payments or a database.
-      </div>
+      {!liveRevenue && (
+        <div className="rounded-xl border border-gold/25 bg-gold/8 px-4 py-3 text-xs text-gold-light">
+          <strong>Simulated Revenue Data:</strong> Showing fallback preview totals.
+        </div>
+      )}
 
       {/* Summary KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="elevation-soft rounded-2xl border border-charcoal-border bg-obsidian-soft p-6">
           <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sand">
-            {range} Total (Demo)
+            {range} Total
           </p>
           <p className="mt-2 font-serif text-4xl font-semibold text-gold-light">
             ₹{periodTotal.toLocaleString("en-IN")}
@@ -44,10 +68,10 @@ export default function RevenueView() {
         </div>
         <div className="elevation-soft rounded-2xl border border-charcoal-border bg-obsidian-soft p-6">
           <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sand">
-            Peak Interval
+            {liveRevenue ? "Completed Revenue" : "Peak Interval"}
           </p>
           <p className="mt-2 font-serif text-4xl font-semibold text-cream">
-            ₹{peak.toLocaleString("en-IN")}
+            ₹{(liveRevenue ? liveRevenue.completed_revenue : peak).toLocaleString("en-IN")}
           </p>
         </div>
       </div>
@@ -57,7 +81,7 @@ export default function RevenueView() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="font-serif text-2xl text-cream">Revenue Trend</h2>
-            <p className="text-xs text-sand">Switch between daily, weekly, and monthly demo views</p>
+            <p className="text-xs text-sand">Switch between daily, weekly, and monthly views</p>
           </div>
           <div className="flex gap-2">
             {(["daily", "weekly", "monthly"] as const).map((tab) => (
@@ -81,9 +105,9 @@ export default function RevenueView() {
 
       {/* Service-Wise Breakdown */}
       <div className="rounded-2xl border border-charcoal-border bg-obsidian-soft p-6 shadow-[var(--shadow-card)]">
-        <h2 className="mb-5 font-serif text-2xl text-cream">Service-Wise Revenue (Demo)</h2>
+        <h2 className="mb-5 font-serif text-2xl text-cream">Service-Wise Revenue</h2>
         <div className="space-y-4">
-          {SERVICE_REVENUE_DEMO.map((row) => {
+          {serviceRows.map((row) => {
             const pct = Math.round((row.revenue / maxSvcRev) * 100);
             return (
               <div key={row.service}>
@@ -105,6 +129,9 @@ export default function RevenueView() {
               </div>
             );
           })}
+          {serviceRows.length === 0 && (
+            <p className="text-xs text-sand">No non-cancelled booking revenue recorded yet.</p>
+          )}
         </div>
       </div>
     </div>

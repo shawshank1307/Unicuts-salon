@@ -37,7 +37,7 @@ const EMPTY_FORM = {
   description: "",
   category: "Hair",
   price: "Contact for pricing",
-  duration: "45 min (Demo)",
+  duration: "45 min",
   image: AVAILABLE_IMAGE_OPTIONS[2].path,
   includesText: "",
   available: true,
@@ -113,8 +113,8 @@ export default function CatalogManager({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-charcoal-border bg-obsidian-soft p-5 shadow-[var(--shadow-card)]">
         <p className="text-xs text-sand">
-          Changes here are <strong className="text-gold-light">simulated locally</strong> in the
-          admin prototype and do not modify the live homepage or database.
+          Updates here save directly to the live Unicuts Salon catalog and{" "}
+          <code className="text-gold-light">/book</code> options.
         </p>
         <button
           type="button"
@@ -237,7 +237,7 @@ export default function CatalogManager({
             </button>
 
             <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold">
-              Demo Catalog Editor
+              Catalog Editor
             </p>
             <h3 className="mt-1 font-serif text-3xl text-cream">
               {isNew ? "Add" : "Edit"} {isCombo ? "Combo Offer" : "Service"}
@@ -346,14 +346,14 @@ export default function CatalogManager({
                   onChange={(e) => setForm({ ...form, available: e.target.checked })}
                   className="accent-gold"
                 />
-                Available for booking preview
+                Available for online booking
               </label>
 
               <button
                 type="submit"
                 className="btn-cta-gold w-full cursor-pointer rounded-full bg-gold px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-obsidian hover:bg-gold-light"
               >
-                Save {isCombo ? "Combo" : "Service"} (Demo)
+                Save {isCombo ? "Combo" : "Service"}
               </button>
             </div>
           </form>

@@ -5,6 +5,8 @@ import {
   SERVICE_REVENUE_DEMO,
   WEEKLY_APPOINTMENTS_DEMO,
 } from "@/data/adminDemo";
+import type { ApiDashboardSummary } from "@/lib/apiClient";
+import { toLocalIsoDate } from "@/lib/bookingService";
 import type {
   ActivityLogItem,
   AdminAppointment,
@@ -19,6 +21,7 @@ interface AdminOverviewProps {
   customers: AdminCustomer[];
   staff: AdminStaff[];
   activity: ActivityLogItem[];
+  dashboard?: ApiDashboardSummary | null;
   onNavigate: (section: AdminSectionId) => void;
 }
 
@@ -34,31 +37,52 @@ export default function AdminOverview({
   customers,
   staff,
   activity,
+  dashboard = null,
   onNavigate,
 }: AdminOverviewProps) {
-  const todayDate = "2026-12-29";
+  const todayDate = toLocalIsoDate(new Date());
   const todaysAppointments = appointments.filter((a) => a.date === todayDate);
-  const pendingCount = appointments.filter((a) => a.status === "Pending").length;
+  const pendingCount =
+    dashboard?.pending_appointments ??
+    appointments.filter((a) => a.status === "Pending").length;
   const completedCount = appointments.filter((a) => a.status === "Completed").length;
-  const activeStaffCount = staff.filter((s) => s.active).length;
+  const activeStaffCount =
+    dashboard?.active_stylists ?? staff.filter((s) => s.active).length;
 
-  const estimatedTodayRevenue = todaysAppointments
-    .filter((a) => a.status !== "Cancelled")
-    .reduce((sum, a) => sum + (a.estimatedAmount ?? 0), 0);
+  const estimatedTotalRevenue =
+    dashboard?.estimated_revenue ??
+    todaysAppointments
+      .filter((a) => a.status !== "Cancelled")
+      .reduce((sum, a) => sum + (a.estimatedAmount ?? 0), 0);
 
   const kpis = [
-    { label: "Today's Appointments", value: String(todaysAppointments.length), note: "Demo schedule" },
-    { label: "Total Customers", value: String(customers.length), note: "Sample directory" },
-    { label: "Today's Est. Revenue", value: `₹${estimatedTodayRevenue.toLocaleString("en-IN")}`, note: "Known combos only" },
+    {
+      label: "Today's Appointments",
+      value: String(dashboard?.todays_appointments ?? todaysAppointments.length),
+      note: dashboard ? "Live schedule" : "Demo schedule",
+    },
+    {
+      label: "Total Customers",
+      value: String(dashboard?.total_customers ?? customers.length),
+      note: dashboard ? "Registered guests" : "Sample directory",
+    },
+    {
+      label: dashboard ? "Total Est. Revenue" : "Today's Est. Revenue",
+      value: `₹${estimatedTotalRevenue.toLocaleString("en-IN")}`,
+      note: "Known prices",
+    },
     { label: "Pending Appointments", value: String(pendingCount), note: "Awaiting action" },
-    { label: "Active Staff", value: String(activeStaffCount), note: `of ${staff.length} demo staff` },
-    { label: "Completed Appointments", value: String(completedCount), note: "Demo total" },
+    { label: "Active Staff", value: String(activeStaffCount), note: `of ${staff.length} staff` },
+    { label: "Completed Appointments", value: String(completedCount), note: "Total completed" },
   ];
 
   const upcoming = appointments
     .filter((a) => a.status === "Pending" || a.status === "Confirmed")
     .slice(0, 5);
-  const maxBookings = Math.max(...SERVICE_REVENUE_DEMO.map((s) => s.bookings), 1);
+  const weeklyChart = dashboard?.weekly_appointments ?? WEEKLY_APPOINTMENTS_DEMO;
+  const revenueChart = dashboard?.revenue_trends ?? REVENUE_TRENDS_DEMO.weekly;
+  const topServices = dashboard?.top_services ?? SERVICE_REVENUE_DEMO;
+  const maxBookings = Math.max(...topServices.map((s) => s.bookings), 1);
 
   return (
     <div className="space-y-6">
@@ -88,7 +112,7 @@ export default function AdminOverview({
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h2 className="font-serif text-2xl text-cream">Weekly Appointments</h2>
-              <p className="text-xs text-sand">Simulated appointment volume (Demo)</p>
+              <p className="text-xs text-sand">Appointment volume (last 7 days)</p>
             </div>
             <button
               type="button"
@@ -98,14 +122,14 @@ export default function AdminOverview({
               Manage
             </button>
           </div>
-          <GoldBarChart data={WEEKLY_APPOINTMENTS_DEMO} valueSuffix=" bookings" />
+          <GoldBarChart data={weeklyChart} valueSuffix=" bookings" />
         </div>
 
         <div className="rounded-2xl border border-charcoal-border bg-obsidian-soft p-6 shadow-[var(--shadow-card)]">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h2 className="font-serif text-2xl text-cream">Revenue Trend</h2>
-              <p className="text-xs text-sand">Weekly simulated estimate in ₹ (Demo)</p>
+              <p className="text-xs text-sand">Weekly estimate in ₹</p>
             </div>
             <button
               type="button"
@@ -115,7 +139,7 @@ export default function AdminOverview({
               View Details
             </button>
           </div>
-          <GoldAreaChart data={REVENUE_TRENDS_DEMO.weekly} />
+          <GoldAreaChart data={revenueChart} />
         </div>
       </div>
 
@@ -157,7 +181,7 @@ export default function AdminOverview({
         <div className="rounded-2xl border border-charcoal-border bg-obsidian-soft p-6 shadow-[var(--shadow-card)] lg:col-span-4">
           <h2 className="mb-4 font-serif text-2xl text-cream">Popular Services</h2>
           <ul className="space-y-4">
-            {SERVICE_REVENUE_DEMO.slice(0, 5).map((item) => {
+            {topServices.slice(0, 5).map((item) => {
               const pct = Math.round((item.bookings / maxBookings) * 100);
               return (
                 <li key={item.service}>

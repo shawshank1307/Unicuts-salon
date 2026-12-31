@@ -2,19 +2,22 @@
 
 import { NO_PREFERENCE_STYLIST_ID } from "@/data/salonData";
 import { getDemoStylists } from "@/lib/bookingService";
+import type { StylistProfile } from "@/types/booking";
 import { CheckIcon, SparklesIcon } from "@/components/Icons";
 import SalonImage from "@/components/SalonImage";
 
 interface StepSelectStylistProps {
   selectedStylistId: string;
+  stylists?: StylistProfile[];
   onSelect: (stylistId: string) => void;
 }
 
 export default function StepSelectStylist({
   selectedStylistId,
+  stylists: stylistsProp,
   onSelect,
 }: StepSelectStylistProps) {
-  const stylists = getDemoStylists();
+  const stylists = stylistsProp ?? getDemoStylists();
   const isNoPreference = selectedStylistId === NO_PREFERENCE_STYLIST_ID;
 
   return (
@@ -33,11 +36,13 @@ export default function StepSelectStylist({
         </p>
       </div>
 
-      {/* Explicit demonstration data notice */}
-      <div className="rounded-xl border border-gold/25 bg-gold/8 px-4 py-3 text-xs text-gold-light">
-        <strong>Demonstration Data:</strong> Staff profiles shown below are
-        sample placeholders for preview until official team details are added.
-      </div>
+      {/* Conditional notice only if sample stylist placeholders are active */}
+      {stylists.some((s) => s.isDemo) && (
+        <div className="rounded-xl border border-gold/25 bg-gold/8 px-4 py-3 text-xs text-gold-light">
+          <strong>Stylist Roster:</strong> Sample stylist profiles are active
+          until salon staff are customized in Admin.
+        </div>
+      )}
 
       {/* No Preference Option */}
       <button
@@ -101,9 +106,11 @@ export default function StepSelectStylist({
                   className="absolute inset-0 bg-gradient-to-t from-obsidian/85 via-transparent to-transparent"
                   aria-hidden="true"
                 />
-                <span className="glass-chip absolute left-3 top-3 rounded-full border-gold/40 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-gold-light">
-                  Demo Profile
-                </span>
+                {stylist.isDemo && (
+                  <span className="glass-chip absolute left-3 top-3 rounded-full border-gold/40 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-gold-light">
+                    Sample Profile
+                  </span>
+                )}
                 <span
                   aria-hidden="true"
                   className={`absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full border transition-colors ${

@@ -7,16 +7,22 @@ import SalonImage from "@/components/SalonImage";
 
 interface StepSelectServiceProps {
   selectedItem: BookingItemOption | null;
+  combos?: BookingItemOption[];
+  services?: BookingItemOption[];
   error?: string;
   onSelect: (item: BookingItemOption) => void;
 }
 
 export default function StepSelectService({
   selectedItem,
+  combos: combosProp,
+  services: servicesProp,
   error,
   onSelect,
 }: StepSelectServiceProps) {
-  const { combos, services } = getBookingItems();
+  const fallback = getBookingItems();
+  const combos = combosProp ?? fallback.combos;
+  const services = servicesProp ?? fallback.services;
 
   const isSelected = (item: BookingItemOption) =>
     selectedItem?.kind === item.kind && selectedItem?.id === item.id;

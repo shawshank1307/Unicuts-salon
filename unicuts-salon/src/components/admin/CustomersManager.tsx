@@ -127,7 +127,7 @@ export default function CustomersManager({
             </button>
 
             <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold">
-              Demo Customer Profile
+              Customer Profile
             </p>
             <h3 className="mt-1 font-serif text-3xl text-cream">{activeCustomer.name}</h3>
             <p className="mt-1 text-xs text-sand">
@@ -158,7 +158,7 @@ export default function CustomersManager({
 
             <div className="mt-5">
               <label htmlFor="cust-notes" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-                Demo Notes
+                Staff Notes
               </label>
               <textarea
                 id="cust-notes"
@@ -174,7 +174,7 @@ export default function CustomersManager({
               onClick={saveNotes}
               className="btn-cta-gold mt-4 w-full cursor-pointer rounded-full bg-gold px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-obsidian hover:bg-gold-light"
             >
-              Save Notes (Local Demo)
+              Save Notes
             </button>
           </div>
         </div>

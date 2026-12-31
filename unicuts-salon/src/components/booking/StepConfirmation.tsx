@@ -2,19 +2,28 @@
 
 import Link from "next/link";
 import { CONTACT_INFO } from "@/data/salonData";
+import type { ApiSalonSettings } from "@/lib/apiClient";
 import type { BookingConfirmation } from "@/types/booking";
 import { CheckIcon, PhoneIcon } from "@/components/Icons";
 
 interface StepConfirmationProps {
   confirmation: BookingConfirmation;
+  settings?: ApiSalonSettings | null;
   onStartOver: () => void;
 }
 
 export default function StepConfirmation({
   confirmation,
+  settings = null,
   onStartOver,
 }: StepConfirmationProps) {
-  const primaryPhone = CONTACT_INFO.phones[0]; // +91 98966 11331
+  const phones = settings
+    ? [
+        { display: settings.phone_1, href: `tel:${settings.phone_1.replace(/[^\d+]/g, "")}` },
+        { display: settings.phone_2, href: `tel:${settings.phone_2.replace(/[^\d+]/g, "")}` },
+      ]
+    : CONTACT_INFO.phones;
+  const primaryPhone = phones[0];
 
   return (
     <div className="mx-auto max-w-2xl text-center">
@@ -27,32 +36,36 @@ export default function StepConfirmation({
       </p>
 
       <h2 className="mt-2 font-serif text-4xl text-cream sm:text-5xl">
-        Booking Preview Completed
+        {confirmation.isPreviewOnly
+          ? "Booking Preview Completed"
+          : "Booking Request Received"}
       </h2>
 
-      {/* Required transparent notice */}
+      {/* Transparent status notice */}
       <div
         role="status"
         className="mx-auto mt-6 rounded-2xl border border-gold/40 bg-gold/10 px-6 py-4 text-sm font-medium text-gold-light"
       >
-        Booking preview completed. No appointment has been submitted.
+        {confirmation.isPreviewOnly
+          ? "Booking preview completed. No appointment has been submitted."
+          : `Your appointment request has been saved (${confirmation.createdAtLabel}). Keep reference code ${confirmation.referenceCode} handy.`}
       </div>
 
       <p className="mt-4 text-sm leading-relaxed text-sand">
-        To confirm a real appointment with Unicuts Salon, please call us
+        Need quick changes or immediate confirmation? Call Unicuts Salon
         directly at{" "}
         <a
-          href={CONTACT_INFO.phones[0].href}
+          href={phones[0].href}
           className="font-semibold text-gold-light underline decoration-gold/40 underline-offset-2"
         >
-          {CONTACT_INFO.phones[0].display}
+          {phones[0].display}
         </a>{" "}
         or{" "}
         <a
-          href={CONTACT_INFO.phones[1].href}
+          href={phones[1].href}
           className="font-semibold text-gold-light underline decoration-gold/40 underline-offset-2"
         >
-          {CONTACT_INFO.phones[1].display}
+          {phones[1].display}
         </a>
         .
       </p>
@@ -88,7 +101,7 @@ export default function StepConfirmation({
             </dd>
           </div>
           <div className="flex flex-wrap justify-between gap-2 py-3">
-            <dt className="text-sand">Time (Demo Slot)</dt>
+            <dt className="text-sand">Time</dt>
             <dd className="font-medium text-cream">{confirmation.timeLabel}</dd>
           </div>
           <div className="flex flex-wrap justify-between gap-2 py-3">
@@ -132,11 +145,11 @@ export default function StepConfirmation({
           <span>Call {primaryPhone.display}</span>
         </a>
         <a
-          href={CONTACT_INFO.phones[1].href}
+          href={phones[1].href}
           className="glass-chip inline-flex items-center justify-center gap-2 rounded-full border-gold/45 px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-gold-light transition-colors hover:border-gold hover:text-cream"
         >
           <PhoneIcon className="h-4 w-4" />
-          <span>Call {CONTACT_INFO.phones[1].display}</span>
+          <span>Call {phones[1].display}</span>
         </a>
         <Link
           href="/"
@@ -151,7 +164,7 @@ export default function StepConfirmation({
         onClick={onStartOver}
         className="mt-5 cursor-pointer text-xs uppercase tracking-[0.2em] text-sand underline decoration-gold/30 underline-offset-4 transition-colors hover:text-gold-light"
       >
-        Start Another Preview
+        Book Another Appointment
       </button>
     </div>
   );

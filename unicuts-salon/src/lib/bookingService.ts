@@ -5,6 +5,13 @@ import {
   NO_PREFERENCE_STYLIST_ID,
   SERVICES,
 } from "@/data/salonData";
+import {
+  createBooking,
+  fetchAvailableSlots,
+  type ApiCombo,
+  type ApiService,
+  type ApiStylist,
+} from "@/lib/apiClient";
 import type {
   BookingConfirmation,
   BookingDraft,
@@ -17,10 +24,51 @@ import type {
 } from "@/types/booking";
 
 /*
- * Booking service abstraction.
- * Currently backed by local sample data; replace the internals with API calls
- * (e.g. fetch('/api/bookings')) when the backend/database phase begins.
+ * Booking service abstraction backed by the FastAPI backend,
+ * with local constants retained as initial/SSR fallback data.
  */
+
+export function mapApiServiceToBookingOption(service: ApiService): BookingItemOption {
+  return {
+    kind: "service",
+    id: service.id,
+    title: service.title,
+    categoryLabel: service.category,
+    priceLabel: service.price_label,
+    description: service.description,
+    badge: service.badge ?? undefined,
+    image: service.image,
+    imageAlt: service.image_alt,
+    objectPosition: service.object_position ?? undefined,
+  };
+}
+
+export function mapApiComboToBookingOption(combo: ApiCombo): BookingItemOption {
+  return {
+    kind: "combo",
+    id: combo.id,
+    title: combo.title,
+    categoryLabel: combo.audience,
+    priceLabel: combo.price_label,
+    description: combo.description,
+    includes: combo.includes,
+    badge: combo.badge ?? undefined,
+    image: combo.image,
+  };
+}
+
+export function mapApiStylistToProfile(stylist: ApiStylist): StylistProfile {
+  return {
+    id: stylist.id,
+    name: stylist.name,
+    role: stylist.role,
+    specialization: stylist.specialization,
+    experience: stylist.experience,
+    image: stylist.image,
+    imageAlt: stylist.image_alt,
+    isDemo: stylist.is_demo,
+  };
+}
 
 export function getBookingItems(): {
   combos: BookingItemOption[];
@@ -73,11 +121,14 @@ export function getDemoStylists(): StylistProfile[] {
   return DEMO_STYLISTS;
 }
 
-export function getStylistDisplayName(stylistId: string): string {
+export function getStylistDisplayName(
+  stylistId: string,
+  stylists: StylistProfile[] = DEMO_STYLISTS
+): string {
   if (!stylistId || stylistId === NO_PREFERENCE_STYLIST_ID) {
     return "No Preference (Any Available Stylist)";
   }
-  const found = DEMO_STYLISTS.find((stylist) => stylist.id === stylistId);
+  const found = stylists.find((stylist) => stylist.id === stylistId);
   return found ? found.name : "No Preference (Any Available Stylist)";
 }
 
@@ -169,36 +220,58 @@ export function validateCustomerDetails(
   return errors;
 }
 
+export async function getLiveTimeSlots(
+  isoDate: string,
+  stylistId?: string
+): Promise<TimeSlot[]> {
+  if (!isoDate) {
+    return DEMO_SLOT_TEMPLATES.map((slot) => ({ ...slot, available: true }));
+  }
+  return fetchAvailableSlots(isoDate, stylistId);
+}
+
 /*
- * Builds a client-side preview confirmation object.
- * Does NOT submit to any server or create a real reservation.
+ * Submits a real appointment booking to the FastAPI backend.
  */
-export async function submitBookingPreview(
+export async function submitBooking(
   draft: BookingDraft
 ): Promise<BookingConfirmation> {
   if (!draft.selectedItem) {
-    throw new Error("Please select a service or combo before reviewing.");
+    throw new Error("Please select a service or combo before booking.");
   }
 
-  const slots = getDemoTimeSlots(draft.date);
-  const chosenSlot = slots.find((slot) => slot.id === draft.timeSlotId);
-
   const normalizedDigits = normalizeIndianMobile(draft.customer.mobile);
-  const refSuffix = normalizedDigits.slice(-4) || "DEMO";
+  const created = await createBooking({
+    item_kind: draft.selectedItem.kind,
+    item_id: draft.selectedItem.id,
+    stylist_id: draft.stylistId || NO_PREFERENCE_STYLIST_ID,
+    date: draft.date,
+    time_slot_id: draft.timeSlotId,
+    full_name: draft.customer.fullName.trim(),
+    mobile: normalizedDigits,
+    email: draft.customer.email.trim() || null,
+    notes: draft.customer.notes.trim() || null,
+  });
 
   return {
-    referenceCode: `PREVIEW-${refSuffix}`,
-    isPreviewOnly: true,
-    createdAtLabel: "Preview Only — Not Submitted",
+    referenceCode: created.reference_code,
+    isPreviewOnly: false,
+    createdAtLabel: `Status: ${created.status}`,
     item: draft.selectedItem,
-    stylistName: getStylistDisplayName(draft.stylistId),
-    dateFormatted: formatReadableDate(draft.date),
-    timeLabel: chosenSlot?.time ?? draft.timeSlotId,
+    stylistName: created.stylist_name,
+    dateFormatted: formatReadableDate(created.appointment_date),
+    timeLabel: created.time_label,
     customer: {
-      fullName: draft.customer.fullName.trim(),
-      mobile: `+91 ${normalizedDigits.slice(0, 5)} ${normalizedDigits.slice(5)}`,
-      email: draft.customer.email.trim(),
-      notes: draft.customer.notes.trim(),
+      fullName: created.customer_name,
+      mobile: created.customer_mobile,
+      email: created.customer_email ?? "",
+      notes: created.notes ?? "",
     },
   };
+}
+
+export async function submitBookingPreview(
+  draft: BookingDraft
+): Promise<BookingConfirmation> {
+  return submitBooking(draft);
 }

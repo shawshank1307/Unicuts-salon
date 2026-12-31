@@ -13,18 +13,20 @@ import ScrollReveal from "./ScrollReveal";
 import SectionHeading from "./SectionHeading";
 
 interface ServicesSectionProps {
+  services?: ServiceItem[];
   onSelectService: (service: ServiceItem) => void;
 }
 
 export default function ServicesSection({
+  services = SERVICES,
   onSelectService,
 }: ServicesSectionProps) {
   const [activeCategory, setActiveCategory] = useState<ServiceCategory>("All");
 
   const filteredServices =
     activeCategory === "All"
-      ? SERVICES
-      : SERVICES.filter((service) => service.category === activeCategory);
+      ? services
+      : services.filter((service) => service.category === activeCategory);
 
   return (
     <section

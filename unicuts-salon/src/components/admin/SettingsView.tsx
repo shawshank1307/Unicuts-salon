@@ -22,9 +22,8 @@ export default function SettingsView({ settings, onSave }: SettingsViewProps) {
       className="max-w-3xl space-y-6 rounded-2xl border border-charcoal-border bg-obsidian-soft p-6 shadow-[var(--shadow-card)] sm:p-8"
     >
       <div className="rounded-xl border border-gold/25 bg-gold/8 px-4 py-3 text-xs text-gold-light">
-        <strong>Prototype Settings:</strong> Saving updates local browser state
-        only. Authentication, database persistence, and live notifications will
-        be added in a future phase.
+        <strong>Salon Settings:</strong> Saving updates the database settings
+        and controls online booking availability on <code>/book</code>.
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -122,14 +121,14 @@ export default function SettingsView({ settings, onSave }: SettingsViewProps) {
           }
           className="accent-gold"
         />
-        Enable online booking preview mode (`/book`)
+        Enable online booking (`/book`)
       </label>
 
       <button
         type="submit"
         className="btn-cta-gold cursor-pointer rounded-full bg-gold px-7 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-obsidian hover:bg-gold-light"
       >
-        Save Demo Settings
+        Save Settings
       </button>
     </form>
   );

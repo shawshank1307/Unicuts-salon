@@ -27,7 +27,7 @@ export interface StylistProfile {
   experience: string;
   image: string;
   imageAlt: string;
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export type SlotPeriod = "Morning" | "Afternoon" | "Evening";
@@ -71,11 +71,12 @@ export interface BookingValidationErrors {
   fullName?: string;
   mobile?: string;
   email?: string;
+  submit?: string;
 }
 
 export interface BookingConfirmation {
   referenceCode: string;
-  isPreviewOnly: true;
+  isPreviewOnly: boolean;
   createdAtLabel: string;
   item: BookingItemOption;
   stylistName: string;

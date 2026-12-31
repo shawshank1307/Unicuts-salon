@@ -1,7 +1,28 @@
 import { CONTACT_INFO, NAV_LINKS, SITE_INFO } from "@/data/salonData";
+import type { ApiSalonSettings } from "@/lib/apiClient";
 import { PhoneIcon, ScissorsIcon } from "./Icons";
 
-export default function Footer() {
+interface FooterProps {
+  settings?: ApiSalonSettings | null;
+}
+
+function toTelHref(display: string): string {
+  return `tel:${display.replace(/[^\d+]/g, "")}`;
+}
+
+export default function Footer({ settings = null }: FooterProps) {
+  const salonName = settings?.salon_name ?? SITE_INFO.fullName;
+  const tagline = settings?.tagline ?? SITE_INFO.tagline;
+  const subtitle = settings?.subtitle ?? SITE_INFO.subtitle;
+  const address = settings?.address ?? CONTACT_INFO.address;
+  const hoursNote = settings?.opening_hours_note ?? CONTACT_INFO.hoursNote;
+  const phones = settings
+    ? [
+        { display: settings.phone_1, href: toTelHref(settings.phone_1) },
+        { display: settings.phone_2, href: toTelHref(settings.phone_2) },
+      ]
+    : CONTACT_INFO.phones;
+
   return (
     <footer className="border-t border-gold/20 bg-obsidian-soft text-cream">
       <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
@@ -23,10 +44,10 @@ export default function Footer() {
             </a>
 
             <p className="mt-5 font-serif text-2xl italic text-gold-light">
-              {SITE_INFO.tagline}
+              {tagline}
             </p>
             <p className="mt-2 text-xs font-medium uppercase tracking-[0.26em] text-gold/90">
-              {SITE_INFO.subtitle}
+              {subtitle}
             </p>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-sand">
               {SITE_INFO.description}
@@ -58,10 +79,10 @@ export default function Footer() {
               Contact Details
             </h3>
             <p className="mt-5 text-sm leading-relaxed text-cream/90">
-              {CONTACT_INFO.address}
+              {address}
             </p>
             <ul className="mt-4 space-y-2.5 text-sm">
-              {CONTACT_INFO.phones.map((phone) => (
+              {phones.map((phone) => (
                 <li key={phone.href}>
                   <a
                     href={phone.href}
@@ -74,7 +95,7 @@ export default function Footer() {
               ))}
             </ul>
             <p className="mt-4 text-xs leading-relaxed text-sand/75">
-              {CONTACT_INFO.hoursNote}
+              {hoursNote}
             </p>
           </div>
         </div>
@@ -82,9 +103,9 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-gold/15 pt-8 text-xs text-sand/75 sm:flex-row">
           <p>
-            © {SITE_INFO.copyrightYear} {SITE_INFO.fullName}. All rights reserved.
+            © {SITE_INFO.copyrightYear} {salonName}. All rights reserved.
           </p>
-          <p>Reviews &amp; gallery include clearly labeled sample content.</p>
+          <p>Hair | Skin | Grooming</p>
         </div>
       </div>
     </footer>

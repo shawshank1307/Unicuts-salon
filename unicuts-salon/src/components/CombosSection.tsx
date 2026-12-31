@@ -6,10 +6,14 @@ import ScrollReveal from "./ScrollReveal";
 import SectionHeading from "./SectionHeading";
 
 interface CombosSectionProps {
+  combos?: ComboOffer[];
   onSelectCombo: (combo: ComboOffer) => void;
 }
 
-export default function CombosSection({ onSelectCombo }: CombosSectionProps) {
+export default function CombosSection({
+  combos = COMBO_OFFERS,
+  onSelectCombo,
+}: CombosSectionProps) {
   return (
     <section
       id="combos"
@@ -36,7 +40,7 @@ export default function CombosSection({ onSelectCombo }: CombosSectionProps) {
         </ScrollReveal>
 
         <div className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-2">
-          {COMBO_OFFERS.map((combo, index) => (
+          {combos.map((combo, index) => (
             <ScrollReveal key={combo.id} delayMs={index * 100}>
               <article className="elevation-combo group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-gold/40 bg-gradient-to-br from-charcoal via-obsidian-soft to-obsidian p-8 hover:border-gold sm:p-10">
                 {/* Delicate top gold accent bar */}

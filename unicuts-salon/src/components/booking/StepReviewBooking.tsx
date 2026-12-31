@@ -8,18 +8,23 @@ import {
 import type {
   BookingDraft,
   BookingStepNumber,
+  StylistProfile,
   TimeSlot,
 } from "@/types/booking";
 
 interface StepReviewBookingProps {
   draft: BookingDraft;
   timeSlots: TimeSlot[];
+  stylists?: StylistProfile[];
+  submitError?: string;
   onEditStep: (step: BookingStepNumber) => void;
 }
 
 export default function StepReviewBooking({
   draft,
   timeSlots,
+  stylists,
+  submitError,
   onEditStep,
 }: StepReviewBookingProps) {
   const chosenSlot = timeSlots.find((s) => s.id === draft.timeSlotId);
@@ -79,11 +84,8 @@ export default function StepReviewBooking({
               Preferred Stylist
             </p>
             <p className="mt-1 font-serif text-2xl text-cream">
-              {getStylistDisplayName(draft.stylistId)}
+              {getStylistDisplayName(draft.stylistId, stylists)}
             </p>
-            {draft.stylistId !== "no-preference" && (
-              <p className="mt-1 text-xs text-sand">Demonstration staff profile</p>
-            )}
           </div>
           <button
             type="button"
@@ -104,7 +106,7 @@ export default function StepReviewBooking({
               {formatReadableDate(draft.date) || "—"}
             </p>
             <p className="mt-1 text-sm text-gold-light">
-              {chosenSlot?.time ?? "—"} (Demo availability)
+              {chosenSlot?.time ?? "—"}
             </p>
           </div>
           <button
@@ -145,9 +147,18 @@ export default function StepReviewBooking({
         </div>
       </div>
 
+      {submitError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-400/35 bg-red-500/10 px-4 py-3 text-xs text-red-200"
+        >
+          {submitError}
+        </p>
+      )}
+
       <p className="text-center text-xs text-sand">
-        Clicking &ldquo;Complete Booking Preview&rdquo; will not submit a real
-        appointment yet — backend integration will be added in the next phase.
+        Clicking &ldquo;Confirm Booking&rdquo; submits your appointment request
+        to Unicuts Salon and generates a booking reference code.
       </p>
     </div>
   );

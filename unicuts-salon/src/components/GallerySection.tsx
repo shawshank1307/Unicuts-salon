@@ -17,14 +17,20 @@ import SalonImage from "./SalonImage";
 import ScrollReveal from "./ScrollReveal";
 import SectionHeading from "./SectionHeading";
 
-export default function GallerySection() {
+interface GallerySectionProps {
+  items?: GalleryItem[];
+}
+
+export default function GallerySection({
+  items = GALLERY_ITEMS,
+}: GallerySectionProps) {
   const [activeCategory, setActiveCategory] = useState<GalleryCategory>("All");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const visibleItems: GalleryItem[] =
     activeCategory === "All"
-      ? GALLERY_ITEMS
-      : GALLERY_ITEMS.filter((item) => item.category === activeCategory);
+      ? items
+      : items.filter((item) => item.category === activeCategory);
 
   const activeItem =
     lightboxIndex !== null ? visibleItems[lightboxIndex] ?? null : null;

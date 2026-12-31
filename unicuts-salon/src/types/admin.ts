@@ -23,6 +23,7 @@ export type AppointmentStatus =
 
 export interface AdminAppointment {
   id: string;
+  backendId?: string;
   customerName: string;
   mobile: string;
   service: string;

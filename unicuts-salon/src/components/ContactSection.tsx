@@ -1,15 +1,34 @@
 "use client";
 
 import { CONTACT_INFO, SITE_INFO } from "@/data/salonData";
+import type { ApiSalonSettings } from "@/lib/apiClient";
 import { ArrowRightIcon, ClockIcon, MapPinIcon, PhoneIcon } from "./Icons";
 import ScrollReveal from "./ScrollReveal";
 import SectionHeading from "./SectionHeading";
 
 interface ContactSectionProps {
+  settings?: ApiSalonSettings | null;
   onBookClick: () => void;
 }
 
-export default function ContactSection({ onBookClick }: ContactSectionProps) {
+function toTelHref(display: string): string {
+  const cleaned = display.replace(/[^\d+]/g, "");
+  return `tel:${cleaned}`;
+}
+
+export default function ContactSection({
+  settings = null,
+  onBookClick,
+}: ContactSectionProps) {
+  const salonName = settings?.salon_name ?? SITE_INFO.fullName;
+  const address = settings?.address ?? CONTACT_INFO.address;
+  const hoursNote = settings?.opening_hours_note ?? CONTACT_INFO.hoursNote;
+  const phones = settings
+    ? [
+        { label: "Phone 1", display: settings.phone_1, href: toTelHref(settings.phone_1) },
+        { label: "Phone 2", display: settings.phone_2, href: toTelHref(settings.phone_2) },
+      ]
+    : CONTACT_INFO.phones;
   return (
     <section
       id="contact"
@@ -45,7 +64,7 @@ export default function ContactSection({ onBookClick }: ContactSectionProps) {
                       Address
                     </h3>
                     <p className="mt-2 font-serif text-2xl leading-snug text-cream">
-                      {CONTACT_INFO.address}
+                      {address}
                     </p>
                   </div>
                 </div>
@@ -60,7 +79,7 @@ export default function ContactSection({ onBookClick }: ContactSectionProps) {
                       Call Us
                     </h3>
                     <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {CONTACT_INFO.phones.map((phone) => (
+                      {phones.map((phone) => (
                         <a
                           key={phone.href}
                           href={phone.href}
@@ -89,7 +108,7 @@ export default function ContactSection({ onBookClick }: ContactSectionProps) {
                       Opening Hours
                     </h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-sand">
-                      {CONTACT_INFO.hoursNote}
+                      {hoursNote}
                     </p>
                   </div>
                 </div>
@@ -97,7 +116,7 @@ export default function ContactSection({ onBookClick }: ContactSectionProps) {
 
               <div className="mt-9 flex flex-col gap-3 border-t border-gold/15 pt-7 sm:flex-row">
                 <a
-                  href={CONTACT_INFO.phones[0].href}
+                  href={phones[0].href}
                   className="btn-cta-gold inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-gold px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-obsidian hover:bg-gold-light"
                 >
                   <PhoneIcon className="h-4 w-4" />
@@ -108,7 +127,7 @@ export default function ContactSection({ onBookClick }: ContactSectionProps) {
                   onClick={onBookClick}
                   className="group inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-gold/45 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-gold-light transition-colors duration-300 hover:border-gold hover:bg-gold/10"
                 >
-                  <span>Book Preview</span>
+                  <span>Book Appointment</span>
                   <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </button>
               </div>
@@ -140,16 +159,16 @@ export default function ContactSection({ onBookClick }: ContactSectionProps) {
                   Neighbourhood Location
                 </p>
                 <h3 className="mt-2 font-serif text-3xl text-cream sm:text-4xl">
-                  {SITE_INFO.fullName}
+                  {salonName}
                 </h3>
                 <p className="mt-2 text-base font-medium text-cream/90">
-                  {CONTACT_INFO.address}
+                  {address}
                 </p>
                 <p className="mt-4 text-xs leading-relaxed text-sand">
                   {CONTACT_INFO.locationNote}
                 </p>
                 <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                  {CONTACT_INFO.phones.map((phone) => (
+                  {phones.map((phone) => (
                     <a
                       key={phone.href}
                       href={phone.href}

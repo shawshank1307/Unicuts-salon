@@ -50,7 +50,7 @@ export function GalleryManager({
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="New gallery title (demo)..."
+          placeholder="New gallery title..."
           className="rounded-xl border border-charcoal-border bg-obsidian px-4 py-2.5 text-sm text-cream focus:border-gold focus:outline-none md:col-span-4"
         />
         <select

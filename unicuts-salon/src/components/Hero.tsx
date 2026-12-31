@@ -1,14 +1,18 @@
 "use client";
 
 import { SITE_INFO } from "@/data/salonData";
+import type { ApiSalonSettings } from "@/lib/apiClient";
 import { ArrowRightIcon } from "./Icons";
 import SalonImage from "./SalonImage";
 
 interface HeroProps {
+  settings?: ApiSalonSettings | null;
   onBookClick: () => void;
 }
 
-export default function Hero({ onBookClick }: HeroProps) {
+export default function Hero({ settings = null, onBookClick }: HeroProps) {
+  const salonName = settings?.salon_name ?? SITE_INFO.fullName;
+  const subtitle = settings?.subtitle ?? SITE_INFO.subtitle;
   return (
     <section
       id="home"
@@ -52,7 +56,7 @@ export default function Hero({ onBookClick }: HeroProps) {
           >
             <span className="h-px w-8 bg-gold sm:w-10" aria-hidden="true" />
             <span className="text-[11px] font-medium uppercase tracking-[0.28em] text-gold-light sm:text-xs sm:tracking-[0.32em]">
-              {SITE_INFO.fullName} • {SITE_INFO.subtitle}
+              {salonName} • {subtitle}
             </span>
           </div>
 

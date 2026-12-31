@@ -97,7 +97,7 @@ function SidebarContent({
                 {SITE_INFO.brandName}
               </span>
               <span className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.28em] text-gold">
-                Admin Demo
+                Salon Admin
               </span>
             </span>
           )}

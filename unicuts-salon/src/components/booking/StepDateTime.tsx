@@ -9,6 +9,7 @@ interface StepDateTimeProps {
   selectedDate: string;
   selectedTimeSlotId: string;
   timeSlots: TimeSlot[];
+  isLoadingSlots?: boolean;
   error?: string;
   onSelectDate: (isoDate: string) => void;
   onSelectTimeSlot: (slotId: string) => void;
@@ -26,6 +27,7 @@ export default function StepDateTime({
   selectedDate,
   selectedTimeSlotId,
   timeSlots,
+  isLoadingSlots = false,
   error,
   onSelectDate,
   onSelectTimeSlot,
@@ -96,10 +98,12 @@ export default function StepDateTime({
         </p>
       </div>
 
-      {/* Demo Availability Notice */}
+      {/* Live Availability Notice */}
       <div className="rounded-xl border border-gold/25 bg-gold/8 px-4 py-3 text-xs text-gold-light">
-        <strong>Demo Availability:</strong> Time slots and availability below
-        are sample preview data until live scheduling is connected.
+        <strong>Live Slot Check:</strong>{" "}
+        {isLoadingSlots
+          ? "Checking live slot availability..."
+          : "Choose any open slot for your selected date and stylist."}
       </div>
 
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
